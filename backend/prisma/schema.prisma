@@ -1,0 +1,165 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  AGENT
+  ADMIN
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(CUSTOMER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  refreshTokens     RefreshToken[]
+  customerTickets   Ticket[]              @relation("TicketCustomer")
+  assignedTickets   Ticket[]              @relation("TicketAssignedAgent")
+  ticketAssignments TicketAssignment[]    @relation("TicketAssignmentAgent")
+  assignmentsMade   TicketAssignment[]    @relation("TicketAssignmentActor")
+  statusChanges     TicketStatusHistory[] @relation("TicketStatusActor")
+  chatMessages      ChatMessage[]
+  notifications     Notification[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  familyId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model Ticket {
+  id              String         @id @default(uuid())
+  title           String
+  description     String
+  affectedDevice  String?
+  businessImpact  String?
+  stepsTried      String?
+  status          TicketStatus   @default(OPEN)
+  priority        TicketPriority @default(MEDIUM)
+  customerId      String
+  assignedAgentId String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  resolvedAt      DateTime?
+
+  customer      User                  @relation("TicketCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  assignedAgent User?                 @relation("TicketAssignedAgent", fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  assignments   TicketAssignment[]
+  statusHistory TicketStatusHistory[]
+  chatMessages  ChatMessage[]
+
+  @@index([customerId, createdAt, id])
+  @@index([assignedAgentId, status, createdAt, id])
+  @@index([status, priority, createdAt])
+}
+
+model TicketAssignment {
+  id           String   @id @default(uuid())
+  ticketId     String
+  agentId      String
+  assignedById String
+  assignedAt   DateTime @default(now())
+
+  ticket     Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  agent      User   @relation("TicketAssignmentAgent", fields: [agentId], references: [id], onDelete: Restrict)
+  assignedBy User   @relation("TicketAssignmentActor", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, assignedAt])
+  @@index([agentId, assignedAt])
+}
+
+model TicketStatusHistory {
+  id          String       @id @default(uuid())
+  ticketId    String
+  oldStatus   TicketStatus
+  newStatus   TicketStatus
+  changedById String
+  changedAt   DateTime     @default(now())
+
+  ticket    Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  changedBy User   @relation("TicketStatusActor", fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, changedAt])
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  ticketId  String
+  senderId  String
+  message   String
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender User   @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt, id])
+  @@index([senderId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  eventId   String
+  type      String
+  title     String
+  body      String
+  data      Json
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId])
+  @@index([userId, readAt, createdAt, id])
+}
+
+model OutboxEvent {
+  id            String    @id @default(uuid())
+  aggregateType String
+  aggregateId   String
+  eventType     String
+  payload       Json
+  createdAt     DateTime  @default(now())
+  publishedAt   DateTime?
+  retryCount    Int       @default(0)
+  nextAttemptAt DateTime  @default(now())
+  lockedAt      DateTime?
+  lastError     String?
+
+  @@index([publishedAt, nextAttemptAt, createdAt])
+  @@index([aggregateType, aggregateId, createdAt])
+}
