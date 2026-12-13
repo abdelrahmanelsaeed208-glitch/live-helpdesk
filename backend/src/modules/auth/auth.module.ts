@@ -29,6 +29,6 @@ import { NeonTokenVerifier } from './strategies/neon-token-verifier';
 	],
 	controllers: [AuthController],
 	providers: [AuthService, AuthCsrfGuard, BcryptPasswordStrategy, JwtPassportStrategy, JwtAuthGuard, RolesGuard, NeonTokenVerifier],
-	exports: [AuthCsrfGuard, JwtAuthGuard, JwtModule, RolesGuard],
+	exports: [AuthCsrfGuard, JwtAuthGuard, JwtModule, RolesGuard, NeonTokenVerifier],
 })
 export class AuthModule {}
