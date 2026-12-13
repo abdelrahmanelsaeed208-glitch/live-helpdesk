@@ -1,5 +1,4 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../../database/prisma.service';
 import type { AuthenticatedUser } from '../dto/auth.dto';
@@ -15,7 +14,6 @@ type AuthRequest = {
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwt: JwtService,
-    private readonly config: ConfigService,
     private readonly prisma: PrismaService,
     private readonly neonTokens: NeonTokenVerifier,
   ) {}
