@@ -27,11 +27,13 @@ import {
   UpdateManagedUserDto,
   UpdateProfileDto,
   UserListQueryDto,
+  LinkNeonIdentityDto,
 } from './dto/auth.dto';
 import { AuthCsrfGuard } from './strategies/auth-csrf.guard';
 import { JwtAuthGuard } from './strategies/jwt-auth.guard';
 import { Roles } from './strategies/roles.decorator';
 import { RolesGuard } from './strategies/roles.guard';
+import { NeonTokenVerifier } from './strategies/neon-token-verifier';
 
 type AuthenticatedRequest = Request & { user: AuthenticatedUser };
 
@@ -41,6 +43,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly config: ConfigService,
+    private readonly neonTokens: NeonTokenVerifier,
   ) {}
 
   @Post('register')
@@ -91,6 +94,16 @@ export class AuthController {
   @UseGuards(JwtAuthGuard, AuthCsrfGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Link a verified Neon Auth identity to the signed-in helpdesk account' })
+  async linkNeonIdentity(@Body() input: LinkNeonIdentityDto, @Req() request: AuthenticatedRequest) {
+    const claims = await this.neonTokens.verify(input.token);
+    return { user: await this.authService.linkNeonIdentity(request.user.id, claims) };
+  }
+
+  @Post('neon/link')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, AuthCsrfGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Link verified Neon Auth identity to signed-in helpdesk account' })
   async linkNeonIdentity(@Body() input: LinkNeonIdentityDto, @Req() request: AuthenticatedRequest) {
     const claims = await this.neonTokens.verify(input.token);
     return { user: await this.authService.linkNeonIdentity(request.user.id, claims) };
