@@ -10,7 +10,8 @@ import {
   WebSocketServer,
   WsException,
 } from '@nestjs/websockets';
-import { JsonWebTokenError } from 'jsonwebtoken';\nimport { NeonTokenVerifier } from '../auth/strategies/neon-token-verifier';
+import { JsonWebTokenError } from 'jsonwebtoken';
+import { NeonTokenVerifier } from '../auth/strategies/neon-token-verifier';
 import { Namespace, Socket } from 'socket.io';
 import { parseCorsOrigins } from '../../config/cors-origins';
 import { PrismaService } from '../../database/prisma.service';
