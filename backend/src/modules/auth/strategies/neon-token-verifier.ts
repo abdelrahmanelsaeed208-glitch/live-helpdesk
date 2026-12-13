@@ -44,7 +44,7 @@ export class NeonTokenVerifier {
         throw new Error('Signing key not found');
       }
 
-      const publicKey = createPublicKey({ key: jwk, format: 'jwk' });
+      const publicKey = createPublicKey({ key: JSON.parse(JSON.stringify(jwk)), format: 'jwk' });
       const signingInput = Buffer.from(`${parts[0]}.${parts[1]}`);
       const signature = Buffer.from(parts[2], 'base64url');
       if (!verifySignature(null, signingInput, publicKey, signature)) {
