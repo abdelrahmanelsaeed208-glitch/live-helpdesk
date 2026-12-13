@@ -31,6 +31,7 @@ export class ChatGateway implements OnGatewayConnection {
     private readonly prisma: PrismaService,
     private readonly chat: ChatService,
     private readonly config: ConfigService,
+    private readonly neonTokens: NeonTokenVerifier,
   ) {}
 
   async handleConnection(client: ChatSocket): Promise<void> {
@@ -48,26 +49,31 @@ export class ChatGateway implements OnGatewayConnection {
       return;
     }
 
-    let payload: { sub?: string };
+    let user: { id: string } | null = null;
     try {
-      payload = await this.jwt.verifyAsync<{ sub?: string }>(token);
+      const payload = await this.jwt.verifyAsync<{ sub?: string }>(token);
+      if (payload.sub) {
+        user = await this.prisma.user.findFirst({
+          where: { id: payload.sub, isActive: true },
+          select: { id: true },
+        });
+      }
     } catch (error) {
       if (!(error instanceof JsonWebTokenError)) throw error;
-      client.emit('chat:error', { code: 'UNAUTHORIZED' });
-      client.disconnect(true);
-      return;
     }
 
-    if (!payload.sub) {
-      client.emit('chat:error', { code: 'UNAUTHORIZED' });
-      client.disconnect(true);
-      return;
+    if (!user) {
+      try {
+        const claims = await this.neonTokens.verify(token);
+        user = await this.prisma.user.findFirst({
+          where: { neonAuthUserId: claims.sub, isActive: true },
+          select: { id: true },
+        });
+      } catch {
+        user = null;
+      }
     }
 
-    const user = await this.prisma.user.findFirst({
-      where: { id: payload.sub, isActive: true },
-      select: { id: true },
-    });
     if (!user) {
       client.emit('chat:error', { code: 'UNAUTHORIZED' });
       client.disconnect(true);
