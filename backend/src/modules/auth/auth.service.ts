@@ -65,7 +65,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({
       where: { email: input.email.trim().toLowerCase() },
     });
-    if (!user || !user.isActive || !(await this.passwords.compare(input.password, user.passwordHash))) {
+    if (!user || !user.isActive || !user.passwordHash || !(await this.passwords.compare(input.password, user.passwordHash))) {
       throw new UnauthorizedException('Invalid email or password.');
     }
     return this.createSession(this.prisma, user);
@@ -125,7 +125,7 @@ export class AuthService {
   ): Promise<{ user: AuthenticatedUser; session: AuthSession | null }> {
     const current = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!current) throw new NotFoundException('Account not found.');
-    if (!(await this.passwords.compare(input.currentPassword, current.passwordHash))) {
+    if (!current.passwordHash || !(await this.passwords.compare(input.currentPassword, current.passwordHash))) {
       throw new BadRequestException('Current password is incorrect.');
     }
 
