@@ -10,7 +10,9 @@ export interface AppEnvironment extends Record<string, unknown> {
   JWT_REFRESH_EXPIRES_IN: string;
   BCRYPT_SALT_ROUNDS: number;
   CORS_ORIGIN: string;
-  COOKIE_SECURE: boolean;\n  NEON_AUTH_BASE_URL?: string;\n  NEON_AUTH_JWKS_URL?: string;
+  COOKIE_SECURE: boolean;
+  NEON_AUTH_BASE_URL?: string;
+  NEON_AUTH_JWKS_URL?: string;
   POSTGRES_USER?: string;
   POSTGRES_PASSWORD?: string;
   POSTGRES_DB?: string;
@@ -135,7 +137,20 @@ export function validateEnvironment(config: Record<string, unknown> = process.en
   }
   corsOrigins.forEach((origin) => validateOrigin(origin, 'CORS_ORIGIN'));
 
-  const neonAuthBaseUrl = optionalString(config, 'NEON_AUTH_BASE_URL');\n  const neonAuthJwksUrl = optionalString(config, 'NEON_AUTH_JWKS_URL');\n  if (Boolean(neonAuthBaseUrl) !== Boolean(neonAuthJwksUrl)) {\n    throw new Error('Set NEON_AUTH_BASE_URL and NEON_AUTH_JWKS_URL together.');\n  }\n  if (neonAuthBaseUrl) {\n    validateUrl(neonAuthBaseUrl, 'NEON_AUTH_BASE_URL', ['https:']);\n    validateUrl(neonAuthJwksUrl!, 'NEON_AUTH_JWKS_URL', ['https:']);\n    if (new URL(neonAuthJwksUrl!).origin !== new URL(neonAuthBaseUrl).origin) {\n      throw new Error('NEON_AUTH_JWKS_URL must use the same origin as NEON_AUTH_BASE_URL.');\n    }\n  }\n\n  const cookieSecure = booleanValue(config.COOKIE_SECURE, 'COOKIE_SECURE', nodeEnv === 'production');
+  const neonAuthBaseUrl = optionalString(config, 'NEON_AUTH_BASE_URL');
+  const neonAuthJwksUrl = optionalString(config, 'NEON_AUTH_JWKS_URL');
+  if (Boolean(neonAuthBaseUrl) !== Boolean(neonAuthJwksUrl)) {
+    throw new Error('Set NEON_AUTH_BASE_URL and NEON_AUTH_JWKS_URL together.');
+  }
+  if (neonAuthBaseUrl) {
+    validateUrl(neonAuthBaseUrl, 'NEON_AUTH_BASE_URL', ['https:']);
+    validateUrl(neonAuthJwksUrl!, 'NEON_AUTH_JWKS_URL', ['https:']);
+    if (new URL(neonAuthJwksUrl!).origin !== new URL(neonAuthBaseUrl).origin) {
+      throw new Error('NEON_AUTH_JWKS_URL must use the same origin as NEON_AUTH_BASE_URL.');
+    }
+  }
+
+  const cookieSecure = booleanValue(config.COOKIE_SECURE, 'COOKIE_SECURE', nodeEnv === 'production');
   if (nodeEnv === 'production' && !cookieSecure) {
     throw new Error('Environment variable COOKIE_SECURE must be true in production.');
   }
@@ -173,7 +188,9 @@ export function validateEnvironment(config: Record<string, unknown> = process.en
     JWT_REFRESH_EXPIRES_IN: jwtRefreshExpiresIn,
     BCRYPT_SALT_ROUNDS: bcryptSaltRounds,
     CORS_ORIGIN: corsOrigin,
-    COOKIE_SECURE: cookieSecure,\n    NEON_AUTH_BASE_URL: neonAuthBaseUrl,\n    NEON_AUTH_JWKS_URL: neonAuthJwksUrl,
+    COOKIE_SECURE: cookieSecure,
+    NEON_AUTH_BASE_URL: neonAuthBaseUrl,
+    NEON_AUTH_JWKS_URL: neonAuthJwksUrl,
     POSTGRES_USER: postgresUser,
     POSTGRES_PASSWORD: postgresPassword,
     POSTGRES_DB: postgresDb,
