@@ -31,7 +31,31 @@ export class AuthService {
     private readonly config: ConfigService,
   ) {}
 
-  async linkNeonIdentity(userId: string, claims: { sub: string; email: string; emailVerified: boolean }): Promise<AuthenticatedUser> {\n    if (!claims.emailVerified) throw new ForbiddenException('Verify your Neon Auth email before linking this account.');\n    const current = await this.prisma.user.findUnique({ where: { id: userId } });\n    if (!current || !current.isActive) throw new UnauthorizedException();\n    if (current.email.toLowerCase() !== claims.email.trim().toLowerCase()) {\n      throw new ForbiddenException('Neon Auth email must match your existing helpdesk account email.');\n    }\n    if (current.neonAuthUserId && current.neonAuthUserId !== claims.sub) {\n      throw new ConflictException('A different Neon Auth identity is already linked to this account.');\n    }\n    try {\n      const linked = await this.prisma.user.update({\n        where: { id: userId },\n        data: { neonAuthUserId: claims.sub },\n      });\n      return this.toAuthenticatedUser(linked);\n    } catch (error) {\n      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {\n        throw new ConflictException('This Neon Auth identity is already linked to another helpdesk account.');\n      }\n      throw error;\n    }\n  }\n\n  async register(input: RegisterDto): Promise<AuthSession> {
+  async linkNeonIdentity(userId: string, claims: { sub: string; email: string; emailVerified: boolean }): Promise<AuthenticatedUser> {
+    if (!claims.emailVerified) throw new ForbiddenException('Verify your Neon Auth email before linking this account.');
+    const current = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!current || !current.isActive) throw new UnauthorizedException();
+    if (current.email.toLowerCase() !== claims.email.trim().toLowerCase()) {
+      throw new ForbiddenException('Neon Auth email must match your existing helpdesk account email.');
+    }
+    if (current.neonAuthUserId && current.neonAuthUserId !== claims.sub) {
+      throw new ConflictException('A different Neon Auth identity is already linked to this account.');
+    }
+    try {
+      const linked = await this.prisma.user.update({
+        where: { id: userId },
+        data: { neonAuthUserId: claims.sub },
+      });
+      return this.toAuthenticatedUser(linked);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('This Neon Auth identity is already linked to another helpdesk account.');
+      }
+      throw error;
+    }
+  }
+
+  async register(input: RegisterDto): Promise<AuthSession> {
     const email = input.email.trim().toLowerCase();
     const passwordHash = await this.passwords.hash(input.password);
     try {
