@@ -86,7 +86,17 @@ export class AuthController {
     this.clearSessionCookies(response);
   }
 
-  @Post('neon/link')\n  @HttpCode(HttpStatus.OK)\n  @UseGuards(JwtAuthGuard, AuthCsrfGuard)\n  @ApiBearerAuth()\n  @ApiOperation({ summary: 'Link a verified Neon Auth identity to the signed-in helpdesk account' })\n  async linkNeonIdentity(@Body() input: LinkNeonIdentityDto, @Req() request: AuthenticatedRequest) {\n    const claims = await this.neonTokens.verify(input.token);\n    return { user: await this.authService.linkNeonIdentity(request.user.id, claims) };\n  }\n\n  @Get('me')
+  @Post('neon/link')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, AuthCsrfGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Link a verified Neon Auth identity to the signed-in helpdesk account' })
+  async linkNeonIdentity(@Body() input: LinkNeonIdentityDto, @Req() request: AuthenticatedRequest) {
+    const claims = await this.neonTokens.verify(input.token);
+    return { user: await this.authService.linkNeonIdentity(request.user.id, claims) };
+  }
+
+  @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   me(@Req() request: AuthenticatedRequest) {
