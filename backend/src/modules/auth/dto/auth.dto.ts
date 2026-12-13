@@ -65,7 +65,7 @@ export class UpdateProfileDto {
   newPassword?: string;
 }
 
-export class UserListQueryDto {
+export class LinkNeonIdentityDto {\n  @IsString()\n  @MinLength(100)\n  @MaxLength(10000)\n  token!: string;\n}\n\nexport class UserListQueryDto {
   @IsOptional()
   @IsEnum(UserRole)
   role?: UserRole;
