@@ -99,16 +99,6 @@ export class AuthController {
     return { user: await this.authService.linkNeonIdentity(request.user.id, claims) };
   }
 
-  @Post('neon/link')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtAuthGuard, AuthCsrfGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'Link verified Neon Auth identity to signed-in helpdesk account' })
-  async linkNeonIdentity(@Body() input: LinkNeonIdentityDto, @Req() request: AuthenticatedRequest) {
-    const claims = await this.neonTokens.verify(input.token);
-    return { user: await this.authService.linkNeonIdentity(request.user.id, claims) };
-  }
-
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
