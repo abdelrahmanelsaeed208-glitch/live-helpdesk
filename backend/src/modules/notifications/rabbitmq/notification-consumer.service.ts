@@ -24,6 +24,7 @@ export class NotificationConsumerService implements OnModuleInit, OnModuleDestro
   private channelPromise: Promise<ConfirmChannel | null> | null = null;
   private timer: NodeJS.Timeout | null = null;
   private lastConnectionWarning = 0;
+  private consumerTag: string | null = null;
 
   constructor(
     private readonly rabbitMq: RabbitMqService,
@@ -35,8 +36,19 @@ export class NotificationConsumerService implements OnModuleInit, OnModuleDestro
     void this.ensureConsumer();
   }
 
-  onModuleDestroy(): void {
+  async onModuleDestroy(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
+    const channel = this.channel;
+    this.channel = null;
+    if (!channel) return;
+    try {
+      if (this.consumerTag) await channel.cancel(this.consumerTag);
+      await channel.close();
+    } catch (error) {
+      this.logger.warn(`Notification consumer shutdown completed with a channel warning: ${this.errorMessage(error)}`);
+    } finally {
+      this.consumerTag = null;
+    }
   }
 
   private async ensureConsumer(): Promise<void> {
@@ -73,7 +85,7 @@ export class NotificationConsumerService implements OnModuleInit, OnModuleDestro
     try {
       await assertRabbitMqTopology(channel);
       await channel.prefetch(10);
-      await channel.consume(
+      const consumer = await channel.consume(
         NOTIFICATIONS_QUEUE,
         (message) => {
           if (message) {
@@ -84,6 +96,7 @@ export class NotificationConsumerService implements OnModuleInit, OnModuleDestro
         },
         { noAck: false },
       );
+      this.consumerTag = consumer.consumerTag;
       return channel;
     } catch (error) {
       try {
