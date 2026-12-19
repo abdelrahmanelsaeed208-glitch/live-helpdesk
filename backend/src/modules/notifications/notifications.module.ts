@@ -6,7 +6,6 @@ import { NotificationsRepository } from './notifications.repository';
 import { NotificationsService } from './notifications.service';
 import { OutboxPublisherService } from './outbox/outbox-publisher.service';
 import { OutboxRepository } from './outbox/outbox.repository';
-import { NotificationConsumerService } from './rabbitmq/notification-consumer.service';
 import { RabbitMqService } from './rabbitmq/rabbitmq.service';
 
 @Module({
@@ -17,7 +16,6 @@ import { RabbitMqService } from './rabbitmq/rabbitmq.service';
     NotificationsService,
     OutboxRepository,
     OutboxPublisherService,
-    NotificationConsumerService,
     RabbitMqService,
   ],
 })
