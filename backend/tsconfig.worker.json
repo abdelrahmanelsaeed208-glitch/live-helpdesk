@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist-worker",
+    "rootDir": "./src"
+  },
+  "include": ["src/worker.main.ts", "src/worker/**/*.ts"],
+  "exclude": ["node_modules", "test", "dist", "dist-worker"]
+}
